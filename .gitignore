@@ -2,6 +2,7 @@
 __pycache__/
 *.py[cod]
 *$py.class
+.conda/
 
 # C extensions
 *.so
@@ -185,6 +186,7 @@ cython_debug/
 # Database
 liubai_web.pid
 Assets/
+pretrain/
 
 # StreamingAssets
 StreamingAssets/
