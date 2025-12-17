@@ -1,0 +1,6 @@
+[submodule ".cursor"]
+	path = .cursor
+	url = http://gitea.liubai.site/ninemine/.cursor.git
+[submodule "Convention"]
+	path = Convention
+	url = http://gitea.liubai.site/ninemine/Convention-Python.git
