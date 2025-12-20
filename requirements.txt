@@ -95,7 +95,6 @@ pydantic==2.7.0
 pydantic_core==2.18.1
 pydub==0.25.1
 Pygments==2.19.2
-pynini @ file:///D:/bld/pynini_1696660974449/work
 pyparsing==3.2.5
 pyreadline3==3.5.4
 PySocks==1.7.1
