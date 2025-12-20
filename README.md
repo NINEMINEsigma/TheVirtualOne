@@ -47,7 +47,7 @@ pip install -r requirements.txt
         "tts_speaker_id": "speaker",
         "tts_timeout": 180,
         "sentence_max_length": 100,
-        "tts_enabled": true,//可选
+        "tts_enable": true,//可选
         "system_prompt_path": "Assets/prompt.txt",
         "stream_enable": false,//web_server.py不要开启
         "auto_speak_wait_second": 45.0,
