@@ -1,31 +1,12 @@
-
+from Convention.Runtime.Config import PlatformIndicator
 from Convention.Runtime.GlobalConfig import *
 import asyncio
 from datetime import datetime
 from llama_index.llms.ollama import Ollama
-from llama_index.core.chat_engine import SimpleChatEngine
-from llama_index.core.chat_engine.types import StreamingAgentChatResponse
 from llama_index.core.llms import ChatMessage
-# try:
-#     from llama_index.core.llms.types import ImageBlock, TextBlock
-# except ImportError:
-#     try:
-#         # 尝试其他可能的导入路径
-#         from llama_index.core import ImageBlock, TextBlock
-#     except ImportError:
-#         # 如果都失败，定义简单的占位类
-#         class ImageBlock:
-#             def __init__(self, base64_str=None, path=None):
-#                 self.base64_str = base64_str
-#                 self.path = path
-#        
-#         class TextBlock:
-#             def __init__(self, text=""):
-#                 self.text = text
 from llama_index.core import Settings
 from Convention.Runtime.File import ToolFile
 import requests
-import subprocess
 import wave
 import io
 import numpy as np
@@ -43,14 +24,16 @@ chat_start_id = datetime.now().strftime("%Y%m%d_%H%M%S")
 config = ProjectConfig()
 OLLAMA_URL = config.FindItem("ollama_url", "http://localhost:11434")
 OLLAMA_MODEL = config.FindItem("ollama_model", "gemma3:4b")
+VISION_ENABLE = config.FindItem("vision_enable", True)
 RESPONSE_TIMEOUT = config.FindItem("response_timeout", 60)
 TEMPERATURE = config.FindItem("temperature", 1.3)
 MAX_CONTENT_LENGTH = config.FindItem("max_content_length", None)
 SYSTEM_PROMPT_PATH = config.FindItem("system_prompt_path", None)
 AUTO_SPEAK_WAIT_SECOND = config.FindItem("auto_speak_wait_second", 15.0)
 TTS_ENABLE = config.FindItem("tts_enable", False)
-TTS_SERVER_URL = config.FindItem("tts_server_url", "http://localhost:43400")
-TTS_PROMPT_TEXT = config.FindItem("tts_prompt_text", None)
+if TTS_ENABLE:
+    TTS_SERVER_URL = config.FindItem("tts_server_url", "http://localhost:43400")
+    TTS_PROMPT_TEXT = ToolFile(config.FindItem("tts_prompt_text_path", None)).LoadAsText()
 TTS_PROMPT_WAV_PATH = config.FindItem("tts_prompt_wav_path", None)
 TTS_SPEAKER_ID = config.FindItem("tts_speaker_id", "tts_speaker")
 SEED = config.FindItem("seed", 0)
@@ -59,6 +42,7 @@ VERBOSE = config.FindItem("verbose", False)
 if VERBOSE:
     PrintColorful(ConsoleFrontColor.LIGHTYELLOW_EX,f"OLLAMA_URL: {OLLAMA_URL}")
     PrintColorful(ConsoleFrontColor.LIGHTYELLOW_EX,f"OLLAMA_MODEL: {OLLAMA_MODEL}")
+    PrintColorful(ConsoleFrontColor.LIGHTYELLOW_EX,f"VISION_ENABLE: {VISION_ENABLE}")
     PrintColorful(ConsoleFrontColor.LIGHTYELLOW_EX,f"RESPONSE_TIMEOUT: {RESPONSE_TIMEOUT}")
     PrintColorful(ConsoleFrontColor.LIGHTYELLOW_EX,f"TEMPERATURE: {TEMPERATURE}")
     PrintColorful(ConsoleFrontColor.LIGHTYELLOW_EX,f"MAX_CONTENT_LENGTH: {MAX_CONTENT_LENGTH}")
@@ -334,7 +318,7 @@ def remove_image_paths_from_text(text: str, image_paths: list[str]) -> str:
     result = text
     for path in image_paths:
         # 移除 @path 格式的引用
-        result = re.sub(rf'@["\']?{re.escape(path)}["\']?', '', result, flags=re.IGNORECASE)
+        result = re.sub(rf'@["\']?{re.escape(path)}["\']?', '[图片]', result, flags=re.IGNORECASE)
     # 清理多余的空格
     result = re.sub(r'\s+', ' ', result).strip()
     return result
@@ -358,7 +342,12 @@ def image_file_to_base64(image_path: str) -> str:
             PrintColorful(ConsoleFrontColor.LIGHTRED_EX, f"读取图片文件失败 {image_path}: {e}")
         return None
 
-async def _ollama_stream_chat_with_image(llm: Ollama, messages: list, image_base64: str, end_symbol: list) -> str:
+async def _ollama_stream_chat_with_image(
+    llm: Ollama, 
+    messages: list, 
+    image_base64: str, 
+    end_symbol: list
+    ) -> str:
     """
     直接调用 Ollama API 进行带图片的流式聊天
     
@@ -473,7 +462,13 @@ def capture_screenshot() -> str:
             PrintColorful(ConsoleFrontColor.LIGHTRED_EX, f"截图失败: {e}")
         return None
 
-async def achat(llm: Ollama, message: str, image_base64: Optional[str] = None, auto_screenshot: bool = False, conversation_history: Optional[list] = None) -> list:
+async def achat(
+    llm: Ollama, 
+    message: str,
+    image_base64: Optional[str] = None, 
+    auto_screenshot: bool = False, 
+    conversation_history: Optional[list] = None
+    ) -> list:
     """
     使用 Ollama LLM 进行多模态聊天
     
@@ -483,11 +478,14 @@ async def achat(llm: Ollama, message: str, image_base64: Optional[str] = None, a
         image_base64: 可选的 base64 编码图片（单个图片）
         auto_screenshot: 如果没有提供图片，是否自动截图（用于 AI 自主发言）
     """
+    is_auto_speak = message in [None, ""]
     user_message = message if message not in [None, ""] else "(没有人说话, 请延续发言或是寻找新的话题)"
-    is_auto_speak = user_message == "(没有人说话, 请延续发言或是寻找新的话题)"
     
+    # 如果禁用了视觉，则不处理图片
+    if not VISION_ENABLE:
+        image_base64 = None
     # 处理图片：如果提供了图片就用提供的，否则如果需要自动截图就截图
-    if not image_base64 and (auto_screenshot or is_auto_speak):
+    elif not image_base64 and (auto_screenshot or is_auto_speak):
         # AI 自主发言时自动截图
         if VERBOSE:
             PrintColorful(ConsoleFrontColor.LIGHTYELLOW_EX, "AI 自主发言，自动截图...")
@@ -528,7 +526,7 @@ async def achat(llm: Ollama, message: str, image_base64: Optional[str] = None, a
     end_symbol = ['。', '？', '！']
     
     try:
-        # 如果有图片，需要直接调用 Ollama API，因为 llama-index 的封装可能不支持图片
+        # 如果有图片，需要直接调用 Ollama API
         if image_base64:
             # 直接调用 Ollama 的流式 API
             assistant_response = await _ollama_stream_chat_with_image(llm, messages, image_base64, end_symbol)
@@ -597,16 +595,34 @@ async def event_loop(llm: Ollama) -> None:
     Args:
         llm: Ollama LLM 实例
     """
+    # 充当独立的作用域
+    if True:
+        if config.FindItem("cls_in_start", False):
+            os.system("cls")
+        colors = [ConsoleFrontColor.RED, ConsoleFrontColor.GREEN, ConsoleFrontColor.YELLOW, ConsoleFrontColor.BLUE, ConsoleFrontColor.MAGENTA, ConsoleFrontColor.CYAN, ConsoleFrontColor.WHITE]
+        symbols = PlatformIndicator.PrettyFace.split("\n")
+        info_message = []
+        if VISION_ENABLE:
+            info_message.append("多模态聊天已启动")
+            info_message.append("提示：使用 @/path/to/image.png 来指定图片(目前仅支持一张)，否则将自动截图")
+            info_message.append("支持的图片格式: .png, .jpg, .jpeg")
+        else:
+            info_message.append("文本聊天已启动")
+        if TTS_ENABLE:
+            info_message.append("语音合成已启动")
+        else:
+            info_message.append("语音合成已禁用")
+        info_message.append("输入 'quit' 或 'exit' 退出")
+        for i in range(max(len(symbols),len(info_message))):
+            first = symbols[i] if i < len(symbols) else ""
+            second = info_message[i] if i < len(info_message) else ""
+            print(ConsoleFrontColor.LIGHTYELLOW_EX, first, colors[i%len(colors)], second, ConsoleFrontColor.RESET)
+
     if TTS_ENABLE:
         add_speaker()
         audio_player_task = asyncio.create_task(audio_player_worker())
     else:
         audio_player_task = None
-    
-    PrintColorful(ConsoleFrontColor.LIGHTGREEN_EX, "多模态聊天已启动（支持文本和图片输入）")
-    PrintColorful(ConsoleFrontColor.LIGHTYELLOW_EX, "提示：使用 @/path/to/image.png 来指定图片，否则将自动截图")
-    PrintColorful(ConsoleFrontColor.LIGHTYELLOW_EX, "支持的图片格式: .png, .jpg, .jpeg")
-    PrintColorful(ConsoleFrontColor.LIGHTYELLOW_EX, "输入 'quit' 或 'exit' 退出\n")
     
     # 维护对话历史，避免重复发送系统提示词
     conversation_history = []
@@ -617,24 +633,25 @@ async def event_loop(llm: Ollama) -> None:
         while message != "quit" and message != "exit":
             image_base64 = None
             
-            # 检查用户输入中是否包含 @ 开头的图片路径
-            image_paths = extract_image_paths(message)
-            
-            if image_paths:
-                # 如果找到图片路径，读取第一个图片文件
-                image_path = image_paths[0]
-                if VERBOSE:
-                    PrintColorful(ConsoleFrontColor.LIGHTYELLOW_EX, f"检测到图片路径: {image_path}")
-                image_base64 = image_file_to_base64(image_path)
-                # 从消息中移除图片路径引用
-                message = remove_image_paths_from_text(message, image_paths)
-            else:
-                # 如果没有指定图片路径，自动截图
-                if VERBOSE:
-                    PrintColorful(ConsoleFrontColor.LIGHTYELLOW_EX, "未检测到图片路径，自动截图...")
-                image_base64 = capture_screenshot()
-                if image_base64 and VERBOSE:
-                    PrintColorful(ConsoleFrontColor.LIGHTGREEN_EX, "截图成功")
+            if VISION_ENABLE:
+                # 检查用户输入中是否包含 @ 开头的图片路径
+                image_paths = extract_image_paths(message)
+
+                if image_paths:
+                    # 如果找到图片路径，读取第一个图片文件
+                    image_path = image_paths[0]
+                    if VERBOSE:
+                        PrintColorful(ConsoleFrontColor.LIGHTYELLOW_EX, f"检测到图片路径: {image_path}")
+                    image_base64 = image_file_to_base64(image_path)
+                    # 从消息中移除图片路径引用
+                    message = remove_image_paths_from_text(message, image_paths)
+                else:
+                    # 如果没有指定图片路径，自动截图
+                    if VERBOSE:
+                        PrintColorful(ConsoleFrontColor.LIGHTYELLOW_EX, "未检测到图片路径，自动截图...")
+                    image_base64 = capture_screenshot()
+                    if image_base64 and VERBOSE:
+                        PrintColorful(ConsoleFrontColor.LIGHTGREEN_EX, "截图成功")
             
             PrintColorful(ConsoleFrontColor.GREEN, "AI: ", is_reset=False, end='')
             conversation_history = await achat(llm, message, image_base64, False, conversation_history)
@@ -676,9 +693,8 @@ async def main():
                     PrintColorful(ConsoleFrontColor.LIGHTYELLOW_EX, "系统提示已设置到 LLM")
         
         if VERBOSE:
-            PrintColorful(ConsoleFrontColor.LIGHTGREEN_EX, "Ollama LLM 已初始化（支持多模态）")
+            PrintColorful(ConsoleFrontColor.LIGHTGREEN_EX, "Ollama LLM 已初始化")
         
-        # 直接使用 Ollama LLM 而不是 SimpleChatEngine
         await event_loop(ollama_llm)
     except Exception as e:
         config.Log("Error", f"Error: {e}")

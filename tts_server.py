@@ -663,17 +663,18 @@ async def inference_instruct(
 
 
 if __name__ == '__main__':
+    from Convention.Runtime.GlobalConfig import ProjectConfig
+    config = ProjectConfig()
     parser = argparse.ArgumentParser(description='CosyVoice API Server')
-    parser.add_argument('--port', type=int, default=8000, help='服务器端口')
-    parser.add_argument('--host', type=str, default='0.0.0.0', help='服务器地址')
-    parser.add_argument('--model_dir', type=str, default='pretrain/CosyVoice2-0.5B',
-                        help='模型路径（本地路径或modelscope repo id）')
+    parser.add_argument('--port', type=int, default=config.FindItem("tts_port", 43400), help='服务器端口')
+    parser.add_argument('--host', type=str, default=config.FindItem("tts_host", "localhost"), help='服务器地址')
+    parser.add_argument('--model_dir', type=str, default=config.FindItem("tts_model_dir", "pretrain/CosyVoice2-0.5B"),help='模型路径（本地路径或modelscope repo id）')
     args = parser.parse_args()
-    
+
     # 加载模型（仅支持 CosyVoice2）
     logging.info(f"正在加载 CosyVoice2 模型: {args.model_dir}")
     try:
-        cosyvoice = CosyVoice2(args.model_dir, load_jit=False, load_trt=False, fp16=False)
+        cosyvoice = CosyVoice2(args.model_dir)
         logging.info("成功加载 CosyVoice2 模型")
     except Exception as e:
         logging.error(f"模型加载失败: {e}")
