@@ -6,7 +6,6 @@ modelscope
 onnxruntime
 openai-whisper
 Cython
-opencv-python
 Pillow
 pyaudio
 pydub
@@ -23,5 +22,4 @@ matplotlib
 wget
 pyarrow
 pyworld
-torchcodec
 wetext

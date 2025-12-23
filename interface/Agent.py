@@ -302,7 +302,7 @@ class Agent(ABC):
         is_stop = message_item[0]
         if is_stop:
             return False
-        message, image_base64_list: Optional[list[str]] = message_item[1], message_item[2]
+        message, image_base64_list = message_item[1], message_item[2]
         response = await self._achat(message, image_base64_list)
         self.conversation_history.append(self._make_assistant_message(response))
         if self.tts_enable:
@@ -367,6 +367,7 @@ class OllamaAgent(Agent):
                                 continue
 
                             data = json.loads(line_text)
+                            print(ConsoleFrontColor.LIGHTGREEN_EX, end="")
                             if 'message' in data and 'content' in data['message']:
                                 chunk = data['message']['content']
                                 if chunk:
@@ -381,6 +382,7 @@ class OllamaAgent(Agent):
                                                 buffer_response = ""
                             # 检查是否完成
                             if data.get('done', False):
+                                print(ConsoleFrontColor.RESET, end="")
                                 break
                         except json.JSONDecodeError:
                             continue
