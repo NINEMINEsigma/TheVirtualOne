@@ -26,6 +26,11 @@ git clone -b main https://github.com/NINEMINEsigma/Convention-Python.git Convent
 pip install -r requirements.txt
 ```
 
+然后安装torch等, 需要自行匹配其中的版本
+```bash
+pip_install.bat
+```
+
 **Ollama** 准备好你要使用的ollama base url
 
 **可选的语音合成** 如果你将使用tts那么需要准备CosyVocie2-0.5B
