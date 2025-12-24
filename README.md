@@ -2,7 +2,7 @@
 ![](./image/image.png)
 TheVirtualOne, 打造你的专属话痨
 
-支持图像, 支持语音合成, 支持历史会话, AI也会在空闲时自己发言!image.png
+支持图像, 支持语音合成, 支持历史会话, AI也会在空闲时自己发言!
 
 # Install/安装
 开发时使用python版本为3.10.19, cuda版本12.6, 平台Windows
