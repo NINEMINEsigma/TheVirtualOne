@@ -271,17 +271,25 @@ class Agent(ABC):
     def _parse_message(self, message: Optional[str] = None) -> tuple[bool, Optional[str], Optional[list[str]]]:
         if message in ["/stop", "/exit", "/quit"]:
             return True, None, None
+        if message in ["/clear"]:
+            self.conversation_history.clear()
+            if self.system_prompt is not None:
+                self.conversation_history.append(self._make_system_message(self.system_prompt))
+            return False, None, None
         if message in ["", None]:
-            if self.vision_screenshot:
-                image_base64 = _capture_screenshot()
-            elif self.vision_camera:
-                image_base64 = capture_camera()
+            if self.vision_enable:
+                if self.vision_screenshot:
+                    image_base64 = _capture_screenshot()
+                elif self.vision_camera:
+                    image_base64 = capture_camera()
+                else:
+                    return False, None, None
+                return False, None, [image_base64]
             else:
                 return False, None, None
-            return False, None, [image_base64]
         
         image_paths = _extract_image_paths(message)
-        if image_paths:
+        if image_paths is not None and len(image_paths) > 0:
             image_base64_list = []
             for image_path in image_paths:
                 image_base64 = _image_file_to_base64(image_path)
@@ -289,6 +297,14 @@ class Agent(ABC):
                     image_base64_list.append(image_base64)
             message = _remove_image_paths_from_text(message, image_paths)
             return False, message, image_base64_list
+        elif self.vision_enable:
+            if self.vision_screenshot:
+                image_base64 = _capture_screenshot()
+            elif self.vision_camera:
+                image_base64 = capture_camera()
+            else:
+                return False, message, None
+            return False, message, [image_base64]
         return False, message, None
 
     async def achat(self, message: Optional[str] = None) -> bool:
@@ -341,7 +357,8 @@ class OllamaAgent(Agent):
         import json
         import asyncio
         url = f"{self.base_url}{self.chat_path}"
-        self.conversation_history.append(self._make_user_message(message, image_base64_list))
+        if message is not None and image_base64_list is not None:
+            self.conversation_history.append(self._make_user_message(message, image_base64_list))
         payload = {
             "model": self.model,
             "messages": self.conversation_history,

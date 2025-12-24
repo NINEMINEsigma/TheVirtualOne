@@ -1,0 +1,32 @@
+This product includes software developed by the following projects:
+
+===============================================================================
+CosyVoice
+===============================================================================
+
+This product includes code from FunAudioLLM/CosyVoice
+Copyright (c) 2024 Alibaba Inc (authors: Xiang Lyu, Zhihao Du, Kai Hu, Liu Yue)
+Copyright (c) 2022-2023 Xingchen Song (sxc19@mails.tsinghua.edu.cn)
+Copyright (c) 2023 Horizon Inc (authors: Xingchen Song)
+
+Licensed under the Apache License, Version 2.0
+http://www.apache.org/licenses/LICENSE-2.0
+
+The CosyVoice code is located in the following directories:
+- cosyvoice/
+- tts_server.py (partial, based on CosyVoice)
+
+Source repository: https://github.com/FunAudioLLM/CosyVoice
+
+===============================================================================
+CosyVoice2-0.5B Model
+===============================================================================
+
+This product uses the CosyVoice2-0.5B model
+Model repository: https://www.modelscope.cn/models/iic/CosyVoice2-0.5B
+
+The model files are located in:
+- pretrain/CosyVoice2-0.5B/
+
+===============================================================================
+

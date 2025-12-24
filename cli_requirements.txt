@@ -1,0 +1,20 @@
+pydantic
+
+# 异步 HTTP 客户端（用于 Ollama API 调用）
+aiohttp
+
+# HTTP 请求库（用于 TTS 服务调用）
+requests
+
+# 数值计算库（用于音频处理）
+numpy
+
+# 音频播放库
+pyaudio
+
+# 图像处理库（用于截图功能）
+Pillow
+
+# 计算机视觉库（用于摄像头功能，可选）
+opencv-python
+
